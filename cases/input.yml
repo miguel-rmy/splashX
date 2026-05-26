@@ -1,0 +1,97 @@
+# =============================================================================
+# SplashX — Case Configuration Template
+# =============================================================================
+# All user-facing units: t (tonnes), kN (kilonewtons), degrees, m, s, m³
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# 1. GEOMETRY
+# Path to the lifting body geometry file defining the cube array for this case.
+# Mass, CG, inertia, and attachment points are defined in geometry.yml.
+# -----------------------------------------------------------------------------
+geometry:
+  geometry_file: geometry.yml   # path to geometry file (relative to input.yml)
+
+# -----------------------------------------------------------------------------
+# 2. RIGGING
+# Five-line configuration: Lines 1-4 are sling legs; Line 5 is the hoist line.
+# Confluence node connects bottom of Line 5 to tops of Lines 1-4.
+# Array index order: [Line1, Line2, Line3, Line4, Line5]
+# -----------------------------------------------------------------------------
+rigging:
+  hook_z:          15.0         # Z coordinate of fixed hook in world frame (m); X=0, Y=0 always
+  shackle_mass:    0.050        # mass of master link / shackle at confluence node (t)
+  zeta:            0.03         # Rayleigh damping ratio for all lines (-); default 0.03
+  payout_rate:     0.1          # lowering rate for Line 5 (m/s); 0.0 = suspension (no lowering)
+
+  # Per-line arrays — index order: [Line1, Line2, Line3, Line4, Line5]
+  length:          [4.0, 6.0, 4.0, 6.0, 5.0]               # unstretched length (m)
+  mass_per_length: [0.02, 0.02, 0.02, 0.02, 0.04]          # linear mass density (t/m)
+  EA:              [500.0, 500.0, 500.0, 500.0, 500.0]     # axial stiffness (kN)
+  Cd:              [1.0, 1.0, 1.0, 1.0, 1.0]               # hydrodynamic drag coefficient (-)
+  Ca:              [1.0, 1.0, 1.0, 1.0, 1.0]               # added mass coefficient (-)
+  n_nodes:         [5, 5, 5, 5, 5]                         # nodes per line (integer >= 3)
+
+# -----------------------------------------------------------------------------
+# 3. HYDRODYNAMICS
+# Directional drag and added mass coefficients applied per cube face.
+# Slamming coefficients applied to splash-zone cubes on horizontal faces only.
+# Cm derived internally as Cm = 1 + Ca — do not enter Cm directly.
+# -----------------------------------------------------------------------------
+hydrodynamics:
+  cd_cubes:    [1.1, 1.1, 1.1]  # drag coefficient in [x, y, z] directions (-)
+  ca_cubes:    [1.0, 1.0, 1.0]  # added mass coefficient in [x, y, z] directions (-)
+  c_slamming:  [6.28, 3.14]     # slamming coefficient [entry, exit] (-); applied to ±Z faces
+
+# -----------------------------------------------------------------------------
+# 4. ENVIRONMENT
+# Wave type: none | regular | JONSWAP
+# For regular waves: H = wave height (m), T = wave period (s)
+# For JONSWAP:       H = Hs (m),          T = Tp (s)
+# gamma: 'variable' = computed from Hs/Tp using DNV formula
+#         <number>  = used directly as constant peak enhancement factor
+# Current and wind profiles defined in external files.
+# -----------------------------------------------------------------------------
+environment:
+  water_depth: 48.5             # water depth (m); seabed at Z = -water_depth in world frame
+
+  wave:
+    type:  none                 # wave type: none | regular | JONSWAP
+    H:     1.5                  # wave height (m); regular: H=2A; JONSWAP: Hs
+    T:     8.0                  # wave period (s); regular: T; JONSWAP: Tp
+    gamma: variable             # JONSWAP peak factor (-); 'variable' = DNV formula; or fixed number
+
+  current_profile: current.yml  # path to current profile file (relative to input.yml) or 0.0 to disable current entirely
+  wind_profile:    wind.yml     # path to wind profile file (relative to input.yml) or 0.0 to disable wind entirely
+
+# -----------------------------------------------------------------------------
+# 5. FLOODING
+# Trapped water and progressive flooding model (fully active in M11).
+# Set to flooding.yml for full flooding model, or 0.0 to disable.
+# -----------------------------------------------------------------------------
+flooding: flooding.yml          # path to flooding file; or 0.0 to disable flooding entirely
+
+# -----------------------------------------------------------------------------
+# 6. ANALYSIS CONFIGURATION
+# Stage 1: Newton-Raphson static equilibrium solver settings.
+# Stage 2: RK4 dynamic integration settings.
+# ramp_duration: wave amplitude ramp applied only when payout_rate = 0.0
+#                (suspension case); ignored for active lowering.
+# -----------------------------------------------------------------------------
+static_config:
+  static_force_tol: 1.0e-4      # force residual convergence tolerance (kN); default 1e-4
+  static_disp_tol:  1.0e-6      # displacement increment convergence tolerance (m); default 1e-6
+  energy_drift_max: 0.01        # maximum fractional energy drift before warning (-); default 0.01
+
+dynamic_config:
+  dt:            0.1            # timestep (s); default 0.1; min 0.001; max 0.5
+                                # stability condition: dt < 2 / sqrt(k_max / m_min)
+  ramp_duration: 500            # wave amplitude ramp duration (s); applies when payout_rate = 0.0
+  t_end:         1000           # simulation end time (s); maximum 1800 s
+
+# -----------------------------------------------------------------------------
+# 7. OUTPUT CONFIGURATION
+# Defined in external file for clarity.
+# All output values written in user-facing units: t, kN, degrees, m, s
+# -----------------------------------------------------------------------------
+output_config: output.yml       # path to output configuration file (relative to input.yml)

@@ -1,0 +1,58 @@
+# =============================================================================
+# SplashX — Body Geometry Template
+# =============================================================================
+# All user-facing units: t (tonnes), degrees, m, m², m³
+# Body input frame origin (base centre) is placed at world origin (0, 0, 0) at setup.
+# The static solver (Stage 1) computes the true initial position based on hook_z,
+# line lengths, and rigging geometry. Stage 2 begins from that solved position.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# 1. LIFTED OBJECT PROPERTIES
+# Defined in body input frame (origin at base centre, Z-up).
+# CG offset measured from base centre point.
+# wet_mass validation: wet_mass = dry_mass - rho_water * V_displaced
+# where V_displaced is derived from the cube array (number_of_cubes * cube_size³)
+# This allows the user to verify the cube discretization volume is consistent
+# with the known hydrostatic properties of the structure.
+# -----------------------------------------------------------------------------
+dry_mass:       200.8             # total dry structural mass (t)
+wet_mass:       198.5             # total wet structural mass (t); used to validate cube volume
+cog_from_base:  [0.0, 0.0, 0.0]   # [x, y, z] offset of CG from base centre (m)
+radii_gyration: [0.0, 0.0, 0.0]   # principal radii of gyration [rx, ry, rz] at CG (m)
+                                  # Ixx = dry_mass * rx²; Iyy = dry_mass * ry²; Izz = dry_mass * rz²
+
+# -----------------------------------------------------------------------------
+# 2. ATTACHMENT POINTS
+# Body-fixed sling attachment points defined in body input frame (m).
+# Transformed to world frame each timestep via current body pose.
+# C1-C4 are the bottom nodes of Lines 1-4 respectively.
+# -----------------------------------------------------------------------------
+attachment_points:
+  C1: [0.0,  0.0, 0.0]         # [x, y, z] corner 1 attachment point (m)
+  C2: [0.0,  0.0, 0.0]         # [x, y, z] corner 2 attachment point (m)
+  C3: [0.0,  0.0, 0.0]         # [x, y, z] corner 3 attachment point (m)
+  C4: [0.0,  0.0, 0.0]         # [x, y, z] corner 4 attachment point (m)
+
+# -----------------------------------------------------------------------------
+# 3. CUBE SIZE
+# All cubes share a single side length. Units: m.
+# Splash zone resolution rule: cube_size <= wave_amplitude / 3
+# Recommended range: 0.4-0.7 m for standard research runs (300-500 cubes)
+# number_of_cubes is informational only — actual count is len(cubes) below.
+# -----------------------------------------------------------------------------
+number_of_cubes: ...            # expected number of cubes (informational; verified at setup)
+cube_size:       ...            # side length of all cubes (m)
+
+# -----------------------------------------------------------------------------
+# 4. CUBE CENTROIDS
+# List of cube centroid coordinates in body input frame (m).
+# Origin at base centre point; Z-up.
+# Cubes represent physical structure only (walls, frames, plating).
+# Internal void cubes are NOT listed here — flooding handled in flooding.yml.
+# For hand-authored geometry: place centroids on a regular grid at cube_size spacing.
+# For complex geometry: use voxelizer.py (M9) to generate this list automatically.
+# Validation at setup: min(cubes[:,2]) - cube_size/2 must be >= 0 (body starts in air).
+# -----------------------------------------------------------------------------
+cubes:
+  - [0.0, 0.0, 0.0]            # example centroid [x, y, z] (m) — replace with actual geometry
